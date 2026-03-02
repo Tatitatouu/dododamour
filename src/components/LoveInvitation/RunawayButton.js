@@ -4,6 +4,7 @@ const RunawayButton = () => {
   const btnRef = useRef(null);
   const [escaped, setEscaped] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
+  const cooldownRef = useRef(false);
 
   const getNewPosition = () => {
     if (!btnRef.current) return { top: 100, left: 100 };
@@ -12,9 +13,13 @@ const RunawayButton = () => {
     const btnWidth = rect.width;
     const btnHeight = rect.height;
     
-    const MARGIN = 20;
+    const MARGIN = 40;
     const maxX = window.innerWidth - btnWidth - MARGIN;
     const maxY = window.innerHeight - btnHeight - MARGIN;
+    
+    if (maxX <= MARGIN || maxY <= MARGIN) {
+      return { left: MARGIN, top: MARGIN };
+    }
     
     const newX = MARGIN + Math.random() * (maxX - MARGIN);
     const newY = MARGIN + Math.random() * (maxY - MARGIN);
@@ -29,7 +34,7 @@ const RunawayButton = () => {
     if (!escaped) return;
 
     const handleMouseMove = (e) => {
-      if (!btnRef.current) return;
+      if (!btnRef.current || cooldownRef.current) return;
       
       const rect = btnRef.current.getBoundingClientRect();
       const btnCenterX = rect.left + rect.width / 2;
@@ -41,7 +46,11 @@ const RunawayButton = () => {
       );
       
       if (distance < 150) {
+        cooldownRef.current = true;
         setPos(getNewPosition());
+        setTimeout(() => {
+          cooldownRef.current = false;
+        }, 350);
       }
     };
 
