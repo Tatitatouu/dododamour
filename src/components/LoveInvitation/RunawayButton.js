@@ -1,59 +1,78 @@
-import { useState } from 'react';
-
-const BTN_W = 160;
-const BTN_H = 60;
-const PAD   = 30;
-
-const getRandomPos = (curTop = -999, curLeft = -999) => {
-  const maxLeft = window.innerWidth  - BTN_W - PAD;
-  const maxTop  = window.innerHeight - BTN_H - PAD;
-  let top, left;
-  do {
-    top  = Math.max(PAD, Math.min(Math.random() * (maxTop - PAD) + PAD, maxTop));
-    left = Math.max(PAD, Math.min(Math.random() * (maxLeft - PAD) + PAD, maxLeft));
-  } while (
-    Math.abs(top - curTop) < 120 && Math.abs(left - curLeft) < 200
-  );
-  return { top, left };
-};
+import { useState, useRef, useEffect } from 'react';
 
 const RunawayButton = () => {
-  const [revealed, setRevealed] = useState(false);
-  const [pos, setPos]           = useState({ top: 0, left: 0 });
-  const [isShaking, setIsShaking] = useState(false);
+  const btnRef = useRef(null);
+  const [escaped, setEscaped] = useState(false);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const cooldownRef = useRef(false);
 
-  const reveal = () => {
-    if (!revealed) {
-      setPos(getRandomPos());
-      setRevealed(true);
+  const getNewPosition = () => {
+    if (!btnRef.current) return { top: 100, left: 100 };
+    
+    const rect = btnRef.current.getBoundingClientRect();
+    const btnWidth = rect.width;
+    const btnHeight = rect.height;
+    
+    const MARGIN = 40;
+    const maxX = window.innerWidth - btnWidth - MARGIN;
+    const maxY = window.innerHeight - btnHeight - MARGIN;
+    
+    if (maxX <= MARGIN || maxY <= MARGIN) {
+      return { left: MARGIN, top: MARGIN };
     }
+    
+    const newX = MARGIN + Math.random() * (maxX - MARGIN);
+    const newY = MARGIN + Math.random() * (maxY - MARGIN);
+    
+    return {
+      left: Math.max(MARGIN, Math.min(newX, maxX)),
+      top: Math.max(MARGIN, Math.min(newY, maxY))
+    };
   };
 
-  const dodge = () => {
-    setPos((p) => getRandomPos(p.top, p.left));
-  };
+  useEffect(() => {
+    if (!escaped) return;
 
-  const shakeAndDodge = () => {
-    if (revealed) {
-      setIsShaking(true);
-      setTimeout(() => {
-        setIsShaking(false);
-        dodge();
-      }, 400);
-    } else {
-      reveal();
+    const handleMouseMove = (e) => {
+      if (!btnRef.current || cooldownRef.current) return;
+      
+      const rect = btnRef.current.getBoundingClientRect();
+      const btnCenterX = rect.left + rect.width / 2;
+      const btnCenterY = rect.top + rect.height / 2;
+      
+      const distance = Math.sqrt(
+        Math.pow(e.clientX - btnCenterX, 2) + 
+        Math.pow(e.clientY - btnCenterY, 2)
+      );
+      
+      if (distance < 150) {
+        cooldownRef.current = true;
+        setPos(getNewPosition());
+        setTimeout(() => {
+          cooldownRef.current = false;
+        }, 350);
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, [escaped]);
+
+  const handleEnter = () => {
+    if (!escaped) {
+      setEscaped(true);
+      setPos(getNewPosition());
     }
   };
 
   return (
     <button
+      ref={btnRef}
       type="button"
-      className={`no-button${revealed ? ' no-button--out' : ''}${isShaking ? ' no-button--shaking' : ''}`}
-      style={revealed ? { top: pos.top, left: pos.left } : {}}
-      onMouseEnter={revealed ? dodge : reveal}
-      onMouseDown={shakeAndDodge}
-      onTouchStart={shakeAndDodge}
-      onFocus={revealed ? dodge : reveal}
+      className={`no-button${escaped ? ' no-button--out' : ''}`}
+      style={escaped ? pos : {}}
+      onMouseEnter={handleEnter}
+      onTouchStart={handleEnter}
     >
       Non
     </button>
