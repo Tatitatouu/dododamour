@@ -138,7 +138,7 @@ const DatePicker = () => {
           {selected?.emoji} {selected?.label}
         </h2>
         <p className="datepicker-subtitle">
-          Prépare-toi, ça va être inoubliable 💕
+          Prépare-toi à passer un merveilleux moment 🤍
         </p>
       </div>
 

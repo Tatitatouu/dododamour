@@ -1,8 +1,9 @@
+import React from 'react';
 import RunawayButton from './RunawayButton';
 
 const LoveCard = ({ onAccept }) => (
   <div className="card">
-    <p className="eyebrow">Pour mon cœur</p>
+    <p className="eyebrow">Pour mon amour</p>
     <h1>Veux-tu être mon amoureux ?</h1>
     <p className="hint">Il n'y a qu'une seule bonne réponse…</p>
     <div className="choices">
